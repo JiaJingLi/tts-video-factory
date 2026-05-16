@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 配音工厂</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        textarea, select, input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        textarea:focus, select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+        .row {
+            display: flex;
+            gap: 20px;
+        }
+        .row .form-group {
+            flex: 1;
+        }
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            display: block;
+        }
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            display: block;
+        }
+        .result h3 {
+            margin-bottom: 10px;
+        }
+        .result a {
+            color: #667eea;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .result a:hover {
+            text-decoration: underline;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .loading.show {
+            display: block;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .audio-player {
+            margin-top: 15px;
+        }
+        .audio-player audio, .audio-player video {
+            width: 100%;
+        }
+        .models-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .models-info h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .model-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            margin: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .model-tag:hover {
+            background: #5a6fd6;
+        }
+        .model-tag.selected {
+            background: #764ba2;
+        }
+        .extra-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .extra-section.show {
+            display: block;
+        }
+        .file-upload {
+            position: relative;
+            display: inline-block;
+        }
+        .file-upload input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+        .file-upload-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .file-upload-btn:hover {
+            background: #5a6fd6;
+        }
+        .file-name {
+            margin-left: 10px;
+            color: #666;
+        }
+        .download-btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #28a745;
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+        .download-btn:hover {
+            background: #218838;
+        }
+        .info-text {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .engine-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        .engine-badge.mimo {
+            background: #17a2b8;
+            color: white;
+        }
+        .engine-badge.gptsovits {
+            background: #28a745;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI 配音工厂</h1>
+        
+        <div class="card">
+            <form id="generateForm">
+                <div class="form-group">
+                    <label for="script">文字脚本</label>
+                    <textarea id="script" placeholder="请输入要合成的文字内容...">你好，欢迎使用AI配音工厂，这是一段测试语音。</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>声音模型</label>
+                    <div id="modelsContainer">
+                        <!-- MiMo 模型 -->
+                        <span class="model-tag selected" data-model="mimo-v2.5-tts" data-engine="mimo_tts">
+                            MiMo v2.5 TTS <span class="engine-badge mimo">云端</span>
+                        </span>
+                        <span class="model-tag" data-model="mimo-v2.5-tts-voiceclone" data-engine="mimo_tts">
+                            MiMo VoiceClone <span class="engine-badge mimo">云端</span>
+                        </span>
+                        <!-- GPT-SoVITS 模型 -->
+                        <span class="model-tag" data-model="gpt-sovits-local" data-engine="gpt_sovits">
+                            GPT-SoVITS 本地 <span class="engine-badge gptsovits">本地</span>
+                        </span>
+                    </div>
+                    <input type="hidden" id="voice_model" value="mimo-v2.5-tts">
+                    <input type="hidden" id="engine" value="">
+                </div>
+                
+                <!-- MiMo VoiceClone 音频上传 -->
+                <div class="extra-section" id="voiceCloneSection">
+                    <div class="form-group">
+                        <label>上传声音样本（用于VoiceClone）</label>
+                        <div class="file-upload">
+                            <input type="file" id="voiceSample" accept="audio/*">
+                            <span class="file-upload-btn" onclick="document.getElementById('voiceSample').click()">选择音频文件</span>
+                            <span class="file-name" id="voiceSampleName">未选择文件</span>
+                        </div>
+                        <p class="info-text">请上传一段清晰的语音样本（WAV/MP3格式，建议10-30秒）</p>
+                    </div>
+                </div>
+                
+                <!-- GPT-SoVITS 参考音频 -->
+                <div class="extra-section" id="gptSovitsSection">
+                    <div class="form-group">
+                        <label>参考音频路径（可选）</label>
+                        <input type="text" id="refAudioPath" placeholder="例如: D:/voices/reference.wav">
+                        <p class="info-text">GPT-SoVITS本地模型的参考音频文件路径</p>
+                    </div>
+                    <div class="form-group">
+                        <label>参考音频文字（可选）</label>
+                        <input type="text" id="promptText" placeholder="参考音频中说的文字内容">
+                        <p class="info-text">参考音频中对应的的文字内容，有助于提高语音质量</p>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="form-group">
+                        <label for="output_type">输出类型</label>
+                        <select id="output_type">
+                            <option value="audio">音频</option>
+                            <option value="video">视频</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="output_format">输出格式</label>
+                        <select id="output_format">
+                            <option value="">默认格式</option>
+                            <option value="mp3">MP3</option>
+                            <option value="wav">WAV</option>
+                            <option value="aac">AAC</option>
+                            <option value="ogg">OGG</option>
+                            <option value="flac">FLAC</option>
+                            <option value="mp4">MP4</option>
+                            <option value="avi">AVI</option>
+                            <option value="mov">MOV</option>
+                            <option value="mkv">MKV</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" id="submitBtn">生成配音</button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在生成中，请稍候...</p>
+            </div>
+            
+            <div class="result" id="result"></div>
+            
+            <div class="models-info">
+                <h3>使用说明</h3>
+                <p><strong>MiMo TTS（云端）</strong>：选择模型直接生成，VoiceClone需上传声音样本</p>
+                <p><strong>GPT-SoVITS（本地）</strong>：需先训练模型并启动API服务（端口8001）</p>
+                <p>生成的音频可以直接在页面播放，手动点击下载按钮保存</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin;
+        let selectedModel = 'mimo-v2.5-tts';
+        let selectedEngine = '';
+        let voiceSampleData = null;
+        
+        // 模型选择
+        document.querySelectorAll('.model-tag').forEach(tag => {
+            tag.addEventListener('click', () => {
+                document.querySelectorAll('.model-tag').forEach(t => t.classList.remove('selected'));
+                tag.classList.add('selected');
+                selectedModel = tag.dataset.model;
+                selectedEngine = tag.dataset.engine || '';
+                document.getElementById('voice_model').value = selectedModel;
+                document.getElementById('engine').value = selectedEngine;
+                
+                // 显示/隐藏对应的额外参数区域
+                const voiceCloneSection = document.getElementById('voiceCloneSection');
+                const gptSovitsSection = document.getElementById('gptSovitsSection');
+                
+                voiceCloneSection.classList.remove('show');
+                gptSovitsSection.classList.remove('show');
+                
+                if (selectedModel === 'mimo-v2.5-tts-voiceclone') {
+                    voiceCloneSection.classList.add('show');
+                } else if (selectedEngine === 'gpt_sovits') {
+                    gptSovitsSection.classList.add('show');
+                }
+            });
+        });
+        
+        // 文件上传处理
+        document.getElementById('voiceSample').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('voiceSampleName').textContent = file.name;
+                
+                // 读取文件并转换为DataURL
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    voiceSampleData = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                document.getElementById('voiceSampleName').textContent = '未选择文件';
+                voiceSampleData = null;
+            }
+        });
+        
+        // 表单提交
+        document.getElementById('generateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            // 检查voiceclone是否需要上传样本
+            if (selectedModel === 'mimo-v2.5-tts-voiceclone' && !voiceSampleData) {
+                result.className = 'result error';
+                result.innerHTML = '<h3>错误</h3><p>使用VoiceClone模型请先上传声音样本</p>';
+                return;
+            }
+            
+            // 构建请求数据
+            const formData = {
+                script: document.getElementById('script').value,
+                voice_model: selectedModel,
+                engine: selectedEngine || undefined,
+                output_type: document.getElementById('output_type').value,
+                output_format: document.getElementById('output_format').value || undefined
+            };
+            
+            // 添加VoiceClone样本
+            if (selectedModel === 'mimo-v2.5-tts-voiceclone' && voiceSampleData) {
+                formData.voice_sample = voiceSampleData;
+            }
+            
+            // 添加GPT-SoVITS参数
+            if (selectedEngine === 'gpt_sovits') {
+                const refAudio = document.getElementById('refAudioPath').value;
+                const promptText = document.getElementById('promptText').value;
+                if (refAudio) formData.ref_audio = refAudio;
+                if (promptText) formData.prompt_text = promptText;
+            }
+            
+            // 显示加载状态
+            submitBtn.disabled = true;
+            loading.classList.add('show');
+            result.className = 'result';
+            result.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.headers.get('content-type')?.includes('audio')) {
+                    // 音频流响应
+                    const blob = await response.blob();
+                    const audioUrl = URL.createObjectURL(blob);
+                    const format = document.getElementById('output_format').value || 'mp3';
+                    
+                    result.className = 'result success';
+                    result.innerHTML = `
+                        <h3>生成成功</h3>
+                        <div class="audio-player">
+                            <audio controls src="${audioUrl}"></audio>
+                        </div>
+                        <a class="download-btn" href="${audioUrl}" download="audio.${format}">下载音频</a>
+                    `;
+                } else {
+                    // JSON响应（视频模式）
+                    const data = await response.json();
+                    
+                    if (data.status === 'success') {
+                        const fileUrl = `${API_BASE}${data.file_url}`;
+                        result.className = 'result success';
+                        result.innerHTML = `
+                            <h3>生成成功</h3>
+                            <p>时长: ${data.duration.toFixed(2)}秒 | 格式: ${data.format}</p>
+                            <div class="audio-player">
+                                <video controls width="100%" src="${fileUrl}"></video>
+                            </div>
+                            <a class="download-btn" href="${fileUrl}" download>下载视频</a>
+                        `;
+                    } else {
+                        result.className = 'result error';
+                        result.innerHTML = `<h3>生成失败</h3><p>${data.message || data.detail}</p>`;
+                    }
+                }
+            } catch (error) {
+                result.className = 'result error';
+                result.innerHTML = `<h3>请求失败</h3><p>${error.message}</p>`;
+            } finally {
+                submitBtn.disabled = false;
+                loading.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>

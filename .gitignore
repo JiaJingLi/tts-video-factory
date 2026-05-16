@@ -1,0 +1,63 @@
+# 环境变量与密钥
+.env
+.env.local
+.env.*.local
+
+# 生成的音视频文件
+outputs/
+!outputs/.gitkeep
+
+# 用户音频样本（包含个人声音数据）
+samples/
+!samples/.gitkeep
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.pyc
+
+# 虚拟环境
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 测试音频文件
+test_*.wav
+test_*.mp3
+
+# 工具目录
+.workbuddy/
+
+# macOS
+.DS_Store
+.AppleDouble
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# 日志
+*.log
+logs/
+
+# 模型权重（体积过大）
+*.pth
+*.ckpt
+*.safetensors
+pretrained_models/
+
+# Docker
+.dockerignore
